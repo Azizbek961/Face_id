@@ -1,0 +1,23 @@
+<header class="topbar">
+    <div>
+        <p class="page-kicker mb-1">{{ page_kicker|default:"Operations" }}</p>
+        <h1 class="page-title mb-0">{{ page_title|default:"Smart Attendance" }}</h1>
+    </div>
+    <div class="topbar-actions">
+        <div class="search-shell d-none d-lg-flex">
+            <i class="bi bi-search"></i>
+            <input id="table-search" type="search" class="form-control border-0 shadow-none bg-transparent" placeholder="Instant filter current table">
+        </div>
+        <div class="profile-chip">
+            <i class="bi bi-person-circle"></i>
+            <div>
+                <div class="profile-name">{{ request.user.full_name|default:request.user.username }}</div>
+                <div class="profile-role">Administrator</div>
+            </div>
+        </div>
+        <form action="{% url 'logout' %}" method="post" class="mb-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</header>

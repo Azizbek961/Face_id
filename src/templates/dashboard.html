@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_kicker %}Overview{% endblock %}
+{% block page_title %}Operations Dashboard{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value">{{ total_users }}</div>
+        </div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-person-check-fill"></i></div>
+        <div>
+            <div class="stat-label">Present Today</div>
+            <div class="stat-value">{{ present_today }}</div>
+        </div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-alarm-fill"></i></div>
+        <div>
+            <div class="stat-label">Late Today</div>
+            <div class="stat-value">{{ late_count }}</div>
+        </div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-calendar2-week-fill"></i></div>
+        <div>
+            <div class="stat-label">Active Schedules</div>
+            <div class="stat-value">{{ active_schedules }}</div>
+        </div>
+    </article>
+</section>
+
+<section class="row g-4">
+    <div class="col-12 col-xl-8">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>Today's Attendance</h2>
+                    <p>Live attendance snapshot for {{ selected_date }}</p>
+                </div>
+                <a href="{% url 'attendance' %}?date={{ selected_date }}" class="btn btn-outline-primary btn-sm">Open full attendance</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table modern-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr data-filter-row data-filter-text="{{ record.user.full_name }} {{ record.user.face_id }} {{ record.user.class_name }}" class="{% if record.status == 'late' %}row-late{% elif record.status == 'early_exit' %}row-early{% endif %}">
+                                <td>
+                                    <div class="fw-semibold">{{ record.user.full_name }}</div>
+                                    <div class="text-muted small">{{ record.user.get_role_display }}{% if record.user.class_name %} · {{ record.user.class_name }}{% endif %}</div>
+                                </td>
+                                <td>{{ record.check_in|date:"H:i:s"|default:"-" }}</td>
+                                <td>{{ record.check_out|date:"H:i:s"|default:"-" }}</td>
+                                <td>{% include "partials/status_badge.html" with record=record %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <i class="bi bi-inbox"></i>
+                                        <p>No attendance recorded for today yet.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>Recently Added Users</h2>
+                    <p>New accounts ready for attendance tracking</p>
+                </div>
+                <a href="{% url 'user-add' %}" class="btn btn-primary btn-sm">Add user</a>
+            </div>
+            <div class="stack-list">
+                {% for user in recent_users %}
+                    <div class="stack-item">
+                        <div class="stack-item-icon"><i class="bi bi-person-badge"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">{{ user.full_name }}</div>
+                            <div class="text-muted small">{{ user.get_role_display }}{% if user.class_name %} · {{ user.class_name }}{% endif %}</div>
+                        </div>
+                        <a href="{% url 'user-edit' user.pk %}" class="btn btn-light btn-sm">Edit</a>
+                    </div>
+                {% empty %}
+                    <div class="empty-state slim">
+                        <i class="bi bi-people"></i>
+                        <p>No users available.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

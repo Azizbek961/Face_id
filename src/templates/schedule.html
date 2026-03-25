@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Schedules{% endblock %}
+{% block page_kicker %}Planning{% endblock %}
+{% block page_title %}Schedule Management{% endblock %}
+
+{% block content %}
+<section class="row g-4">
+    <div class="col-12 col-xl-5">
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <h2>{% if editing_schedule %}Edit schedule{% else %}Assign schedule{% endif %}</h2>
+                    <p>Define expected check-in and check-out windows.</p>
+                </div>
+            </div>
+            <form method="post" class="row g-3" data-loading-form>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="col-12">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <div class="col-12 d-flex gap-2 justify-content-end">
+                    {% if editing_schedule %}
+                        <a href="{% url 'schedule' %}" class="btn btn-light">Cancel</a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary" data-submit-label>{% if editing_schedule %}Save schedule{% else %}Assign schedule{% endif %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-12 col-xl-7">
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <h2>Assigned schedules</h2>
+                    <p>Review and adjust daily expectations by user.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table modern-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Days</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for schedule in schedules %}
+                            <tr data-filter-row data-filter-text="{{ schedule.user.full_name }} {{ schedule.user.class_name }}">
+                                <td>
+                                    <div class="fw-semibold">{{ schedule.user.full_name }}</div>
+                                    <div class="text-muted small">{{ schedule.user.get_role_display }}{% if schedule.user.class_name %} · {{ schedule.user.class_name }}{% endif %}</div>
+                                </td>
+                                <td>{{ schedule.expected_check_in|time:"H:i" }}</td>
+                                <td>{{ schedule.expected_check_out|time:"H:i" }}</td>
+                                <td>{% if schedule.days_of_week %}{{ schedule.days_of_week|join:", " }}{% else %}Every day{% endif %}</td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a href="{% url 'schedule' %}?edit={{ schedule.pk }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        <form method="post" action="{% url 'schedule-delete' schedule.pk %}" onsubmit="return confirm('Delete this schedule?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <i class="bi bi-calendar2-week"></i>
+                                        <p>No schedules assigned yet.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "partials/pagination.html" with page_obj=page_obj %}
+        </div>
+    </div>
+</section>
+{% endblock %}

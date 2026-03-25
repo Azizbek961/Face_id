@@ -1,0 +1,7 @@
+Django==6.0.3
+djangorestframework==3.17.0
+psycopg[binary]==3.3.3
+python-dotenv==1.2.2
+gunicorn==25.1.0
+Pillow==11.3.0
+requests==2.32.5
