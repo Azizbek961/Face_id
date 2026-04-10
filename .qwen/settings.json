@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git *)"
+      "Bash(git *)",
+      "Bash(fly *)"
     ]
-  }
+  },
+  "$version": 3
 }

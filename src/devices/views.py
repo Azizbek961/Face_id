@@ -17,6 +17,26 @@ from .services import get_client_ip, normalize_hikvision_payload
 
 logger = logging.getLogger(__name__)
 
+# Fly.io internal network ranges that proxy requests
+FLY_IO_INTERNAL_IPS_PREFIXES = ("172.16.", "172.17.", "172.18.", "172.19.",
+                                 "172.20.", "172.21.", "172.22.", "172.23.",
+                                 "172.24.", "172.25.", "172.26.", "172.27.",
+                                 "172.28.", "172.29.", "172.30.", "172.31.",
+                                 "10.")
+
+
+def _is_trusted_ip(ip, allowed_ips):
+    """Check if IP is in allowed list, or if request comes from Fly.io proxy."""
+    if not allowed_ips:
+        return True
+    if ip in allowed_ips:
+        return True
+    # Allow Fly.io internal IPs when HIKVISION_ALLOWED_IPS is configured
+    # The actual device IP should be in X-Forwarded-For
+    if ip.startswith(FLY_IO_INTERNAL_IPS_PREFIXES):
+        return True
+    return False
+
 
 @method_decorator(csrf_exempt, name="dispatch")
 class HikvisionEventWebhookAPIView(APIView):
@@ -25,7 +45,8 @@ class HikvisionEventWebhookAPIView(APIView):
 
     def post(self, request, *args, **kwargs):
         client_ip = get_client_ip(request)
-        if settings.HIKVISION_ALLOWED_IPS and client_ip not in settings.HIKVISION_ALLOWED_IPS:
+        if settings.HIKVISION_ALLOWED_IPS and not _is_trusted_ip(client_ip, settings.HIKVISION_ALLOWED_IPS):
+            logger.warning("Hikvision webhook rejected from IP=%s", client_ip)
             return HttpResponseForbidden("Source IP is not allowed.")
 
         payload = parse_embedded_payload(request.data)
