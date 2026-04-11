@@ -1,0 +1,11 @@
+{% if record.derived_status == "absent" or record.status == "absent" %}
+    <span class="badge text-bg-secondary">Absent</span>
+{% elif record.derived_status == "late" or record.status == "late" %}
+    <span class="badge bg-danger">Late</span>
+    {% if record.late_minutes %}<span class="status-note">{{ record.late_minutes }} min</span>{% endif %}
+{% elif record.derived_status == "early_exit" or record.status == "early_exit" %}
+    <span class="badge bg-warning text-dark">Early Exit</span>
+    {% if record.early_exit_minutes %}<span class="status-note">{{ record.early_exit_minutes }} min</span>{% endif %}
+{% else %}
+    <span class="badge bg-success">On Time</span>
+{% endif %}

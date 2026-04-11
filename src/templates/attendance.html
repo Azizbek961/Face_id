@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance{% endblock %}
+{% block page_kicker %}Monitoring{% endblock %}
+{% block page_title %}Attendance Records{% endblock %}
+
+{% block content %}
+<div class="panel-card mb-4">
+    <div class="panel-header">
+        <div>
+            <h2>Attendance filters</h2>
+            <p>Review attendance by date, role, class, status, and search.</p>
+        </div>
+    </div>
+    <form method="get" class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" value="{{ selected_date }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select">
+                <option value="">All roles</option>
+                {% for value, label in role_choices %}
+                    <option value="{{ value }}" {% if value == selected_role %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Class</label>
+            <select name="class" class="form-select">
+                <option value="">All classes</option>
+                {% for class_name in available_classes %}
+                    <option value="{{ class_name }}" {% if class_name == selected_class %}selected{% endif %}>{{ class_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All statuses</option>
+                <option value="on_time" {% if selected_status == "on_time" %}selected{% endif %}>On time</option>
+                <option value="late" {% if selected_status == "late" %}selected{% endif %}>Late</option>
+                <option value="early_exit" {% if selected_status == "early_exit" %}selected{% endif %}>Early exit</option>
+                <option value="absent" {% if selected_status == "absent" %}selected{% endif %}>Absent</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="Search by name, face ID, class">
+        </div>
+        <div class="col-12 d-flex justify-content-end gap-2">
+            <a href="{% url 'attendance' %}" class="btn btn-light">Reset</a>
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+        </div>
+    </form>
+</div>
+
+<div class="attendance-group mb-4">
+    <div class="group-heading">
+        <div>
+            <div class="group-kicker">Date Group</div>
+            <h2>{{ selected_date }}</h2>
+        </div>
+        <div class="summary-chip">{{ total_snapshot_count }} records</div>
+    </div>
+</div>
+
+<section class="panel-card mb-4">
+    <div class="panel-header">
+        <div>
+            <h2>Students Attendance</h2>
+            <p>Student check-ins and absences for the selected date.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table modern-table align-middle">
+            <thead>
+                <tr>
+                    <th>Full name</th>
+                    <th>Role</th>
+                    <th>Class</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for snapshot in student_records %}
+                    <tr class="{% if snapshot.derived_status == 'late' %}row-late{% elif snapshot.derived_status == 'early_exit' %}row-early{% elif snapshot.derived_status == 'absent' %}row-absent{% endif %}">
+                        <td>
+                            <div class="fw-semibold">{{ snapshot.user.full_name }}</div>
+                            {% if snapshot.attendance and snapshot.attendance.captured_face_image %}
+                                <div class="small text-muted">Captured face image available</div>
+                            {% endif %}
+                        </td>
+                        <td><span class="role-pill role-student">Student</span></td>
+                        <td>{{ snapshot.user.class_name|default:"-" }}</td>
+                        <td>{{ snapshot.check_in|date:"H:i:s"|default:"-" }}</td>
+                        <td>{{ snapshot.check_out|date:"H:i:s"|default:"-" }}</td>
+                        <td>{% include "partials/status_badge.html" with record=snapshot.attendance|default:snapshot %}</td>
+                        <td class="text-end">
+                            {% if snapshot.attendance %}
+                                <a href="{% url 'attendance-detail' snapshot.attendance.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                            {% else %}
+                                <span class="text-muted small">No record</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="bi bi-inbox"></i>
+                                <p>No student attendance records found.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <div>
+            <h2>Teachers Attendance</h2>
+            <p>Teacher check-ins and absences for the selected date.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table modern-table align-middle">
+            <thead>
+                <tr>
+                    <th>Full name</th>
+                    <th>Role</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for snapshot in teacher_records %}
+                    <tr class="{% if snapshot.derived_status == 'late' %}row-late{% elif snapshot.derived_status == 'early_exit' %}row-early{% elif snapshot.derived_status == 'absent' %}row-absent{% endif %}">
+                        <td>
+                            <div class="fw-semibold">{{ snapshot.user.full_name }}</div>
+                            <div class="small text-muted">{{ snapshot.user.phone_number|default:"No phone number" }}</div>
+                        </td>
+                        <td><span class="role-pill role-teacher">Teacher</span></td>
+                        <td>{{ snapshot.check_in|date:"H:i:s"|default:"-" }}</td>
+                        <td>{{ snapshot.check_out|date:"H:i:s"|default:"-" }}</td>
+                        <td>{% include "partials/status_badge.html" with record=snapshot.attendance|default:snapshot %}</td>
+                        <td class="text-end">
+                            {% if snapshot.attendance %}
+                                <a href="{% url 'attendance-detail' snapshot.attendance.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                            {% else %}
+                                <span class="text-muted small">No record</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-person-workspace"></i>
+                                <p>No teacher attendance records found.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+<aside class="sidebar text-white">
+    <div class="sidebar-brand">
+        <div class="brand-mark"><i class="bi bi-fingerprint"></i></div>
+        <div>
+            <div class="brand-title">Smart Attendance</div>
+            <div class="brand-subtitle">Control Center</div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Dashboard</span>
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'users' or request.resolver_match.url_name == 'user-add' or request.resolver_match.url_name == 'user-edit' %}active{% endif %}" href="{% url 'users' %}">
+            <i class="bi bi-people-fill"></i>
+            <span>Users</span>
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'schedule' %}active{% endif %}" href="{% url 'schedule' %}">
+            <i class="bi bi-calendar2-week-fill"></i>
+            <span>Schedules</span>
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}" href="{% url 'attendance' %}">
+            <i class="bi bi-clock-history"></i>
+            <span>Attendance</span>
+        </a>
+    </nav>
+</aside>

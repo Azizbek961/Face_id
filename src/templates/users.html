@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Users{% endblock %}
+{% block page_kicker %}Directory{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="panel-card mb-4">
+    <div class="panel-header">
+        <div>
+            <h2>All Users</h2>
+            <p>Manage students and teachers from the web dashboard.</p>
+        </div>
+        <a href="{% url 'user-add' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add user</a>
+    </div>
+    <form method="get" class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">Search</label>
+            <input type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="Name, username or face ID">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select">
+                <option value="">All roles</option>
+                {% for value, label in role_choices %}
+                    <option value="{{ value }}" {% if value == selected_role %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Class</label>
+            <select name="class" class="form-select">
+                <option value="">All classes</option>
+                {% for class_name in available_classes %}
+                    <option value="{{ class_name }}" {% if class_name == selected_class %}selected{% endif %}>{{ class_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <label class="form-label invisible">Apply</label>
+            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table modern-table align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Class</th>
+                    <th>Face ID</th>
+                    <th>Telegram</th>
+                    <th>Sync</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr data-filter-row data-filter-text="{{ user.full_name }} {{ user.username }} {{ user.face_id }} {{ user.class_name }}">
+                        <td>
+                            <div class="fw-semibold">{{ user.full_name }}</div>
+                            <div class="text-muted small">{{ user.email|default:user.username }}</div>
+                        </td>
+                        <td><span class="badge text-bg-light">{{ user.get_role_display }}</span></td>
+                        <td>{{ user.class_name|default:"-" }}</td>
+                        <td>{{ user.face_id }}</td>
+                        <td>
+                            {% if user.telegram_chat_id %}
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-success js-send-test-telegram"
+                                    data-user-id="{{ user.pk }}"
+                                    data-user-name="{{ user.full_name }}"
+                                >
+                                    Test Telegram
+                                </button>
+                            {% else %}
+                                <span class="text-muted small">No chat ID</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_synced %}
+                                <span class="badge bg-success">Synced</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                                {% if user.sync_error %}
+                                    <div class="text-danger small mt-1">{{ user.sync_error }}</div>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <form method="post" action="{% url 'user-sync' user.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Sync</button>
+                                </form>
+                                <a href="{% url 'user-edit' user.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form method="post" action="{% url 'user-delete' user.pk %}" onsubmit="return confirm('Delete this user?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="bi bi-people"></i>
+                                <p>No users match the current filters.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" with page_obj=page_obj %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const csrfToken = "{{ csrf_token }}";
+
+        document.querySelectorAll(".js-send-test-telegram").forEach((button) => {
+            button.addEventListener("click", async function () {
+                const userId = button.dataset.userId;
+                const userName = button.dataset.userName;
+                const requestUrl = `/send-test-telegram/${userId}/`;
+                const originalLabel = button.textContent;
+
+                console.debug("Send test Telegram button clicked", { userId, userName, requestUrl });
+                button.disabled = true;
+                button.textContent = "Sending...";
+
+                try {
+                    const response = await fetch(requestUrl, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken,
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: JSON.stringify({ user_id: userId })
+                    });
+                    const data = await response.json();
+
+                    console.debug("Send test Telegram response", data);
+
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || "Telegram message was not sent.");
+                    }
+
+                    alert(`${data.full_name}: ${data.message}`);
+                } catch (error) {
+                    console.error("Send test Telegram failed", { userId, error: error.message });
+                    alert(`${userName}: ${error.message}`);
+                } finally {
+                    button.disabled = false;
+                    button.textContent = originalLabel;
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

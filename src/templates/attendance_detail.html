@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Detail{% endblock %}
+{% block page_kicker %}Monitoring{% endblock %}
+{% block page_title %}Attendance Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+    <a href="{% url 'attendance' %}?date={{ attendance_record.date|date:'Y-m-d' }}" class="btn btn-outline-secondary">Back to attendance</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>User Info</h2>
+                    <p>Identity and contact metadata.</p>
+                </div>
+            </div>
+            <div class="detail-grid">
+                <div><span>Name</span><strong>{{ attendance_record.user.full_name }}</strong></div>
+                <div><span>Role</span><strong>{{ attendance_record.user.get_role_display }}</strong></div>
+                <div><span>Class</span><strong>{{ attendance_record.user.class_name|default:"-" }}</strong></div>
+                <div><span>Phone</span><strong>{{ attendance_record.user.phone_number|default:"-" }}</strong></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>Attendance Info</h2>
+                    <p>Computed timings and status.</p>
+                </div>
+            </div>
+            <div class="detail-grid">
+                <div><span>Check-in</span><strong>{{ attendance_record.check_in|date:"Y-m-d H:i:s"|default:"-" }}</strong></div>
+                <div><span>Check-out</span><strong>{{ attendance_record.check_out|date:"Y-m-d H:i:s"|default:"-" }}</strong></div>
+                <div><span>Total duration</span><strong>{{ attendance_record.total_duration|default:"-" }}</strong></div>
+                <div><span>Status</span><strong>{% include "partials/status_badge.html" with record=attendance_record %}</strong></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <div>
+                    <h2>Face Recognition</h2>
+                    <p>Latest captured image from device event.</p>
+                </div>
+            </div>
+            {% if attendance_record.captured_face_image %}
+                <img src="{{ attendance_record.captured_face_image.url }}" alt="{{ attendance_record.user.full_name }}" class="detail-face-image">
+            {% else %}
+                <div class="empty-state slim">
+                    <i class="bi bi-camera"></i>
+                    <p>No captured event image stored.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="panel-card mt-4">
+    <div class="panel-header">
+        <div>
+            <h2>Device Event Trail</h2>
+            <p>Raw device payloads, event images, and processing notes.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table modern-table align-middle">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Device IP</th>
+                    <th>Status</th>
+                    <th>Image</th>
+                    <th>Raw Data</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in attendance_record.device_logs.all %}
+                    <tr>
+                        <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                        <td>{{ log.device_ip|default:"-" }}</td>
+                        <td>{{ log.processing_status }}</td>
+                        <td>
+                            {% if log.captured_face_image %}
+                                <img src="{{ log.captured_face_image.url }}" alt="Capture {{ log.pk }}" class="log-face-thumb">
+                            {% else %}
+                                <span class="text-muted small">No image</span>
+                            {% endif %}
+                        </td>
+                        <td><pre class="raw-payload">{{ log.raw_data }}</pre></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state slim">
+                                <i class="bi bi-database"></i>
+                                <p>No device logs linked to this attendance record.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
